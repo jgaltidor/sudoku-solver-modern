@@ -192,13 +192,6 @@
     // `uv run`/`uv sync` both honor this automatically, no PATH change
     // needed to use them.
     "UV_PROJECT_ENVIRONMENT": "/home/vscode/.venv",
-    // Lets a first `claude` run in the container skip interactive login,
-    // if the host shell has one of these set (empty/unset on the host is
-    // fine -- VS Code substitutes an empty string, not an error). Get a
-    // token via `claude setup-token` on the host; the macOS Keychain entry
-    // the host CLI actually uses can't be read from inside this container.
-    "CLAUDE_CODE_OAUTH_TOKEN": "${localEnv:CLAUDE_CODE_OAUTH_TOKEN}",
-    "ANTHROPIC_API_KEY": "${localEnv:ANTHROPIC_API_KEY}",
     // The claude-code feature installs the CLI into nvm's global prefix, where
     // the package dir ends up root-owned and not group-writable -- so the
     // autoupdater (running as vscode) can't write there and every launch prints
@@ -207,6 +200,28 @@
     // in-container self-update would only create version drift between
     // contributors. Turn it off.
     "DISABLE_AUTOUPDATER": "1"
+  },
+
+  // Lets a first `claude` run in the container skip interactive login,
+  // if the host shell has one of these set (empty/unset on the host is
+  // fine -- VS Code substitutes an empty string, not an error). Get a
+  // token via `claude setup-token` on the host; the macOS Keychain entry
+  // the host CLI actually uses can't be read from inside this container.
+  //
+  // remoteEnv, not containerEnv, on purpose -- the opposite trade-off from
+  // UV_PROJECT_ENVIRONMENT above. With features in use, the devcontainer
+  // tooling builds an extra image layer and writes every containerEnv entry
+  // into it as a Dockerfile ENV, with ${localEnv:...} already substituted --
+  // so a token set on the host ended up stored in the local image's metadata
+  // (`docker image inspect` shows it; Docker's build even warns
+  // SecretsUsedInArgOrEnv). remoteEnv is applied only when VS Code starts a
+  // session (integrated terminal, the Claude Code extension,
+  // postCreateCommand), never written into the image. The cost: a plain
+  // `docker exec` shell doesn't get these, so log in once with `claude`
+  // there instead (the login persists in the ~/.claude volume below).
+  "remoteEnv": {
+    "CLAUDE_CODE_OAUTH_TOKEN": "${localEnv:CLAUDE_CODE_OAUTH_TOKEN}",
+    "ANTHROPIC_API_KEY": "${localEnv:ANTHROPIC_API_KEY}"
   },
 
   // Named volumes (not host bind mounts) for the container's own ~/.claude

@@ -8,6 +8,13 @@ History before this file starts is in the git log.
 
 ## [Unreleased]
 
+### Fixed
+
+- Devcontainer: `CLAUDE_CODE_OAUTH_TOKEN` and `ANTHROPIC_API_KEY` are now passed
+  with `remoteEnv` instead of `containerEnv`, which the devcontainer tooling wrote
+  into the local container image as `ENV` (so a token set on the host was stored
+  in the image's metadata).
+
 ## [0.2.1] - 2026-08-31
 
 ### Added
